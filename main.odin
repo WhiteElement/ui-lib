@@ -27,6 +27,9 @@ main :: proc() {
 			fmt.println("Ok")
 		}
 
+		ui.label(4, { 100, 200 }, "Test Label")
+		ui.label(4, { 100, 250 }, "Test Label with padding", true)
+
 		rl.ClearBackground(rl.LIGHTGRAY)
 	}
 } 

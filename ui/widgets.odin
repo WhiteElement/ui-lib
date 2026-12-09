@@ -4,7 +4,7 @@ import rl "vendor:raylib"
 import "core:strings"
 import "core:fmt"
 
-BUTTON_PADDING:f32: 10
+PADDING:f32: 10
 
 Context :: struct {
 	hot: int,
@@ -15,11 +15,15 @@ button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string) -> bool {
 	text_c := strings.clone_to_cstring(text)
 	font_size : i32 = 14
 	measure := rl.MeasureTextEx(rl.GetFontDefault(), text_c, f32(font_size), 1.0)
-	width : f32 = measure.x + 2 * BUTTON_PADDING
-	height : f32 = measure.y + 2 * BUTTON_PADDING
+	width : f32 = measure.x + 2 * PADDING
+	height : f32 = measure.y + 2 * PADDING
 	rec := rl.Rectangle{ pos.x, pos.y, width, height }
-	rl.DrawRectangleRec(rec, rl.RED)
-	rl.DrawText(text_c, i32(pos.x + BUTTON_PADDING), i32(pos.y + BUTTON_PADDING), font_size, rl.BLACK)
+	if ui.active == id {
+		rl.DrawRectangleRec(rec, rl.ORANGE)
+	} else {
+		rl.DrawRectangleRec(rec, rl.RED)
+	}
+	rl.DrawText(text_c, i32(pos.x + PADDING), i32(pos.y + PADDING), font_size, rl.BLACK)
 
 	mouse_on_me := rl.CheckCollisionPointRec(rl.GetMousePosition(), rec)
 	
@@ -36,5 +40,19 @@ button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string) -> bool {
 	}
 	if mouse_on_me { ui.hot = id }
 	return res
+}
+
+label :: proc(id: int, pos: rl.Vector2, text: string, add_padding := false) {
+	text_c := strings.clone_to_cstring(text)
+	font_size : i32 = 14
+	
+	if add_padding {
+		measure := rl.MeasureTextEx(rl.GetFontDefault(), text_c, f32(font_size), 1.0)
+		width : f32 = measure.x + 2 * PADDING
+		height : f32 = measure.y + 2 * PADDING
+		rl.DrawText(text_c, i32(pos.x + PADDING), i32(pos.y + PADDING), font_size, rl.BLACK)
+	} else {
+		rl.DrawText(text_c, i32(pos.x), i32(pos.y), font_size, rl.BLACK)
+	}
 }
 
