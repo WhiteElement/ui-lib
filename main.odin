@@ -10,6 +10,7 @@ main :: proc() {
 	rl.SetTargetFPS(60)
 
 	ui_context := ui.Context{}
+	toggle_enabled := false
 	for !rl.WindowShouldClose() {
 		rl.BeginDrawing()
 		defer rl.EndDrawing()
@@ -27,8 +28,12 @@ main :: proc() {
 			fmt.println("Ok")
 		}
 
-		ui.label(4, { 100, 200 }, "Test Label")
-		ui.label(4, { 100, 250 }, "Test Label with padding", true)
+		ui.label({ 100, 200 }, "Test Label")
+		ui.label({ 100, 250 }, "Test Label with padding", true)
+
+		if ui.toggle_switch(&ui_context, 4, { 100, 300 }, &toggle_enabled) {
+			fmt.println("toggled")
+		} 
 
 		rl.ClearBackground(rl.LIGHTGRAY)
 	}
