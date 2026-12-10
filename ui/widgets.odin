@@ -86,6 +86,52 @@ toggle_switch :: proc(ui: ^Context, id: int, pos: rl.Vector2, enabled: ^bool) ->
 		}
 	}
 
+	if mouse_over(main) {
+		ui.hot = id
+	}
+
+	return res
+}
+
+// input
+
+checkbox :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, enabled: ^bool) -> bool {
+	PAD :f32: 3
+	width :f32= 15
+	main := rl.Rectangle{ pos.x, pos.y, width, width }
+	// rl.DrawRectangleRec(main, rl.GRAY)
+
+	// switchy_x := enabled^ ? pos.x + PAD + (width/2) : pos.x + PAD
+	// switchy := rl.Rectangle{ switchy_x , pos.y + PAD, (width / 2) - 2 * PAD, height - (2* PAD)}
+	
+	rl.DrawRectangleLines(i32(pos.x), i32(pos.y), i32(width), i32(width), rl.BLACK)
+
+	if enabled^ {
+		rl.DrawRectangleRec({pos.x + PAD, pos.y + PAD, width - 2*PAD, width -2*PAD}, rl.BLACK)
+	}
+
+
+	// if ui.active == id {
+	// 	rl.DrawRectangleRec(switchy, rl.SKYBLUE)
+	// } else {
+	// 	rl.DrawRectangleRec(switchy, rl.BLUE)
+	// }
+
+	res := false
+	if ui.active == id {
+		if rl.IsMouseButtonReleased(.LEFT) {
+	 		if ui.hot == id && mouse_over(main) {
+	 			enabled^ = enabled^ ? false : true
+				res = true
+				ui.active = 0
+			}
+		}
+	} else if ui.hot == id {
+		if rl.IsMouseButtonPressed(.LEFT) {
+			ui.active = id
+		}
+	}
+
 
 	if mouse_over(main) {
 		ui.hot = id

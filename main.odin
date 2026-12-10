@@ -11,6 +11,7 @@ main :: proc() {
 
 	ui_context := ui.Context{}
 	toggle_enabled := false
+	checkbox_enabled := false
 	for !rl.WindowShouldClose() {
 		rl.BeginDrawing()
 		defer rl.EndDrawing()
@@ -35,6 +36,9 @@ main :: proc() {
 			fmt.println("toggled")
 		} 
 
+		if ui.checkbox(&ui_context, 5, { 100, 350 }, "Das ist mein Text", &checkbox_enabled) {
+			fmt.println("checked")
+		} 
 		rl.ClearBackground(rl.LIGHTGRAY)
 	}
 } 
