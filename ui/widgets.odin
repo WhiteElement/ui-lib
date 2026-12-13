@@ -3,18 +3,44 @@ package ui
 import rl "vendor:raylib"
 import "core:strings"
 import "core:fmt"
+import "core:unicode/utf8"
 
 PADDING:f32: 10
+FONT_SIZE :: 18
+FONT: rl.Font
+INPUT_PAD_Y :: 5
+INPUT_PAD_X :: 5
 
 Context :: struct {
 	hot: int,
 	active: int
 }
 
+init_font :: proc(path: cstring) {
+	FONT = rl.LoadFont(path)
+	// TODO(manu): we need to load all the codepoints
+	// codepoints := [?]rune{
+	//     ' ',
+	//     'ä',
+	//     'Ä',
+	//     'ö',
+	//     'Ö',
+	//     'ü',
+	//     'Ü',
+	//     'ß',
+	// }
+
+	// FONT = rl.LoadFontEx(
+	//     path,
+	//     FONT_SIZE,
+	//     &codepoints[0],
+	//     i32(len(codepoints)),
+	// )
+}
+
 button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string) -> bool {
 	text_c := strings.clone_to_cstring(text)
-	font_size : i32 = 14
-	measure := rl.MeasureTextEx(rl.GetFontDefault(), text_c, f32(font_size), 1.0)
+	measure := rl.MeasureTextEx(FONT, text_c, FONT_SIZE, 1.0)
 	width : f32 = measure.x + 2 * PADDING
 	height : f32 = measure.y + 2 * PADDING
 	rec := rl.Rectangle{ pos.x, pos.y, width, height }
@@ -23,7 +49,7 @@ button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string) -> bool {
 	} else {
 		rl.DrawRectangleRec(rec, rl.RED)
 	}
-	rl.DrawText(text_c, i32(pos.x + PADDING), i32(pos.y + PADDING), font_size, rl.BLACK)
+	rl.DrawTextEx(FONT, text_c, rl.Vector2{pos.x + PADDING, pos.y + PADDING}, FONT_SIZE, 1.0, rl.BLACK)
 
 	mouse_on_me := mouse_over(rec)
 	
@@ -44,15 +70,11 @@ button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string) -> bool {
 
 label :: proc(pos: rl.Vector2, text: string, add_padding := false) {
 	text_c := strings.clone_to_cstring(text)
-	font_size : i32 = 14
-	
+
 	if add_padding {
-		measure := rl.MeasureTextEx(rl.GetFontDefault(), text_c, f32(font_size), 1.0)
-		width : f32 = measure.x + 2 * PADDING
-		height : f32 = measure.y + 2 * PADDING
-		rl.DrawText(text_c, i32(pos.x + PADDING), i32(pos.y + PADDING), font_size, rl.BLACK)
+		rl.DrawTextEx(FONT, text_c, rl.Vector2{pos.x + PADDING, pos.y + PADDING}, FONT_SIZE, 1.0, rl.BLACK)
 	} else {
-		rl.DrawText(text_c, i32(pos.x), i32(pos.y), font_size, rl.BLACK)
+		rl.DrawTextEx(FONT, text_c, rl.Vector2{pos.x, pos.y}, FONT_SIZE, 1.0, rl.BLACK)
 	}
 }
 
@@ -93,29 +115,16 @@ toggle_switch :: proc(ui: ^Context, id: int, pos: rl.Vector2, enabled: ^bool) ->
 	return res
 }
 
-// input
-
 checkbox :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, enabled: ^bool) -> bool {
 	PAD :f32: 3
 	width :f32= 15
 	main := rl.Rectangle{ pos.x, pos.y, width, width }
-	// rl.DrawRectangleRec(main, rl.GRAY)
-
-	// switchy_x := enabled^ ? pos.x + PAD + (width/2) : pos.x + PAD
-	// switchy := rl.Rectangle{ switchy_x , pos.y + PAD, (width / 2) - 2 * PAD, height - (2* PAD)}
 	
 	rl.DrawRectangleLines(i32(pos.x), i32(pos.y), i32(width), i32(width), rl.BLACK)
 
 	if enabled^ {
 		rl.DrawRectangleRec({pos.x + PAD, pos.y + PAD, width - 2*PAD, width -2*PAD}, rl.BLACK)
 	}
-
-
-	// if ui.active == id {
-	// 	rl.DrawRectangleRec(switchy, rl.SKYBLUE)
-	// } else {
-	// 	rl.DrawRectangleRec(switchy, rl.BLUE)
-	// }
 
 	res := false
 	if ui.active == id {
@@ -140,6 +149,133 @@ checkbox :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, enabled: 
 	return res
 }
 
+// IN PROGRESS
+dropdown :: proc(ui: ^Context, id: int, pos: rl.Vector2, options: []string, placeholder: string) -> Maybe(int) {
+	longest:rl.Vector2
+	for opt in options {
+		text_c := strings.clone_to_cstring(opt)
+		len := rl.MeasureTextEx(FONT, text_c, FONT_SIZE, 1.0)
+		if len.x > longest.x do longest = len
+	}
+
+	PAD, PAD_RIGHT : f32 : 10, 60
+	width := PAD + longest.x + PAD_RIGHT
+	height := 2*PAD + longest.y
+	rl.DrawRectangleLines(i32(pos.x), i32(pos.y), i32(width), i32(height), rl.BLACK)
+	label({ pos.x + PAD, pos.y + PAD }, placeholder, false)
+
+
+	if mouse_over({pos.x, pos.y, width, height}) && rl.IsMouseButtonPressed(.LEFT) {
+		ui.active = ui.active == id ? 0 : id
+	}
+
+	{
+		length := height/4
+		mid := rl.Vector2{pos.x + width - (PAD_RIGHT/2), pos.y + (height/2) + (length/2)}
+		left := rl.Vector2{mid.x - (length), mid.y - length}
+		right := rl.Vector2{mid.x + (length), mid.y - length}
+		rl.DrawLineEx(left, mid, 1.5, rl.BLACK)
+		rl.DrawLineEx(right, mid, 1.5, rl.BLACK)
+	}
+
+	if ui.active == id {
+		{
+
+			// TODO(manu): use this. The items in the dropdown are like buttons
+			// but they are not.
+			// Width is the same
+			// it needs to fire on click and not release
+			// ...
+			PAD_TOP, PAD_BETWEEN :f32: 5, 3
+			// container := rl.Vector2{width, f32(len(options)) * longest.y + 2 * PAD_TOP + f32((len(options)-1)) * PAD_BETWEEN}
+			// rl.DrawRectangleRec({pos.x, pos.y + height, container.x, container.y}, rl.RED)
+			// offset := pos.y + height + PAD_TOP
+			// for opt in options {
+			// 	label({pos.x, offset}, opt)
+			// 	offset = offset + longest.y + PAD_BETWEEN
+			// }
+
+			// if rl.IsMouseButtonPressed(.LEFT) {
+			// 	for opt in options {
+			// 		if mouse_over()
+			// 	}
+			// }
+			offset := pos.y + height + PAD_TOP
+			for opt, i in options {
+				if button(ui, i + 10000, {pos.x, offset}, opt) { ui.active = 0; return i }
+				offset += longest.y + PADDING
+			}
+		}
+	}
+
+	return nil
+}
+
+input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text: ^string) {
+	// DRAW
+	// TODO(manu): move all constants to the top of the file
+	big_char :cstring = "Ä"
+	height := rl.MeasureTextEx(FONT, big_char, FONT_SIZE, 1.0).y + 2 * INPUT_PAD_Y
+
+	text_c := strings.clone_to_cstring(text^)
+	text_len_measure := rl.MeasureTextEx(FONT, text_c, FONT_SIZE, 1.0)
+	max_input_width := width - 2*INPUT_PAD_Y
+	start_idx := 1
+	for text_len_measure.x > max_input_width {
+		text_c = strings.clone_to_cstring(text^[start_idx:])
+		text_len_measure = rl.MeasureTextEx(FONT, text_c, FONT_SIZE, 1.0)
+		start_idx += 1
+	}
+	rl.DrawTextEx(FONT, text_c, rl.Vector2{pos.x + INPUT_PAD_X, pos.y + INPUT_PAD_Y}, FONT_SIZE, 1.0, rl.BLACK)
+
+	switch {
+	case ui.active == id:
+		// draw cursor
+		rl.DrawRectangleLines(i32(pos.x), i32(pos.y), i32(width), i32(height), rl.BLACK)
+	case ui.hot == id:
+		// then background different
+		rl.DrawRectangleLines(i32(pos.x), i32(pos.y), i32(width), i32(height), rl.DARKGRAY)
+		rl.DrawRectangleRec( {pos.x, pos.y, width, height}, rl.GRAY )
+	case:
+		rl.DrawRectangleLines(i32(pos.x), i32(pos.y), i32(width), i32(height), rl.BLACK)
+	}
+
+
+	rec := rl.Rectangle({pos.x, pos.y, width, height})
+	// LOGIC
+	if mouse_over(rec) do ui.hot = id
+
+	switch {
+	case ui.active == id:
+		// TODO(manu): currently when there is a ? in the string
+		// a unknown glyph? then the backspace functionality does not work 
+		if rl.IsKeyPressed(.BACKSPACE) {
+			fmt.println(text^)
+			substr, _ := strings.substring_to(text^, len(text^) - 1)
+			fmt.println(substr)
+			text^ = fmt.tprint(substr)
+		}
+		
+		input := rl.GetCharPressed()
+		if input != 0 {
+			// feed it back to the text and render it
+			input_str := utf8.runes_to_string([]rune{input})
+			text^ = fmt.tprintf("%s%s", text^, input_str)
+			// NOTE(manu): do we really need to clone??? just cast please
+		}
+
+		
+
+	case ui.hot == id:
+		if mouse_over(rec) && rl.IsMouseButtonPressed(.LEFT) { ui.active = id;  }
+		if !mouse_over(rec) do ui.hot = 0
+	}
+}
+
+// TODO(manu): Memory management
+
+
+@(private)
 mouse_over :: proc(rec: rl.Rectangle) -> bool {
 	return rl.CheckCollisionPointRec(rl.GetMousePosition(), rec)
 }

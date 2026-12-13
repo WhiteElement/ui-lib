@@ -5,13 +5,18 @@ import rl "vendor:raylib"
 import "ui"
 
 main :: proc() {
-	rl.InitWindow(900, 600, "Manu proggt")
+	rl.InitWindow(900, 900, "Manu proggt")
 	defer rl.CloseWindow()
 	rl.SetTargetFPS(60)
+
+	ui.init_font("assets/Inter_18pt-Medium.ttf")
+	rl.SetTextureFilter(ui.FONT.texture, rl.TextureFilter.BILINEAR)
 
 	ui_context := ui.Context{}
 	toggle_enabled := false
 	checkbox_enabled := false
+	towns :=[4]string{"Hamburg", "Berlin", "Singen", "Bohlingen"}
+	input_text, input_text2, input_text3 : string
 	for !rl.WindowShouldClose() {
 		rl.BeginDrawing()
 		defer rl.EndDrawing()
@@ -39,6 +44,17 @@ main :: proc() {
 		if ui.checkbox(&ui_context, 5, { 100, 350 }, "Das ist mein Text", &checkbox_enabled) {
 			fmt.println("checked")
 		} 
+
+		choice, choice_given := ui.dropdown(&ui_context, 6, { 100, 400 }, towns[:], "Städte").?
+		if choice_given {
+			fmt.println(choice)
+		}
+
+		ui.input(&ui_context, 7, { 100, 500 }, 100, &input_text)
+		ui.input(&ui_context, 8, { 100, 550 }, 200, &input_text2)
+		ui.input(&ui_context, 9, { 100, 600 }, 250, &input_text3)
+
+
 		rl.ClearBackground(rl.LIGHTGRAY)
 	}
 } 
