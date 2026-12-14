@@ -10,6 +10,7 @@ FONT_SIZE :: 18
 FONT: rl.Font
 INPUT_PAD_Y :: 5
 INPUT_PAD_X :: 5
+INPUT_PAD_CURSOR_THICKNESS :: 1
 
 Context :: struct {
 	hot: int,
@@ -17,25 +18,13 @@ Context :: struct {
 }
 
 init_font :: proc(path: cstring) {
-	FONT = rl.LoadFont(path)
-	// TODO(manu): we need to load all the codepoints
-	// codepoints := [?]rune{
-	//     ' ',
-	//     'ä',
-	//     'Ä',
-	//     'ö',
-	//     'Ö',
-	//     'ü',
-	//     'Ü',
-	//     'ß',
-	// }
+	codepoints := make([]rune, 224)
+	for i in 0..<224 {
+		codepoints[i] = rune(i+32)
+	}
+	defer delete(codepoints)
 
-	// FONT = rl.LoadFontEx(
-	//     path,
-	//     FONT_SIZE,
-	//     &codepoints[0],
-	//     i32(len(codepoints)),
-	// )
+	FONT = rl.LoadFontEx("assets/Inter.ttf", 18, raw_data(codepoints), i32(len(codepoints)))
 }
 
 button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string) -> bool {
@@ -211,9 +200,9 @@ dropdown :: proc(ui: ^Context, id: int, pos: rl.Vector2, options: []string, plac
 	return nil
 }
 
+	// TODO(manu): move all constants to the top of the file
 input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text: ^string) {
 	// DRAW
-	// TODO(manu): move all constants to the top of the file
 	big_char :cstring = "Ä"
 	height := rl.MeasureTextEx(FONT, big_char, FONT_SIZE, 1.0).y + 2 * INPUT_PAD_Y
 
@@ -232,8 +221,14 @@ input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text: ^string)
 	case ui.active == id:
 		// draw cursor
 		rl.DrawRectangleLines(i32(pos.x), i32(pos.y), i32(width), i32(height), rl.BLACK)
+		if int(rl.GetTime()) % 2 == 0 {
+			rl.DrawRectangleRec({
+				pos.x + INPUT_PAD_X + text_len_measure.x + 2,
+				pos.y + INPUT_PAD_Y, 
+				INPUT_PAD_CURSOR_THICKNESS, 
+				height - 2 * INPUT_PAD_Y}, rl.BLACK)
+		}
 	case ui.hot == id:
-		// then background different
 		rl.DrawRectangleLines(i32(pos.x), i32(pos.y), i32(width), i32(height), rl.DARKGRAY)
 		rl.DrawRectangleRec( {pos.x, pos.y, width, height}, rl.GRAY )
 	case:
@@ -250,9 +245,7 @@ input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text: ^string)
 		// TODO(manu): currently when there is a ? in the string
 		// a unknown glyph? then the backspace functionality does not work 
 		if rl.IsKeyPressed(.BACKSPACE) {
-			fmt.println(text^)
 			substr, _ := strings.substring_to(text^, len(text^) - 1)
-			fmt.println(substr)
 			text^ = fmt.tprint(substr)
 		}
 		
