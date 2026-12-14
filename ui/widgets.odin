@@ -17,6 +17,13 @@ Context :: struct {
 	active: int
 }
 
+Button_Config :: struct {
+	bg		: rl.Color,
+	active	: rl.Color,
+	hover	: rl.Color,
+	text	: rl.Color
+}
+
 init_font :: proc(path: cstring) {
 	codepoints := make([]rune, 224)
 	for i in 0..<224 {
@@ -27,26 +34,38 @@ init_font :: proc(path: cstring) {
 	FONT = rl.LoadFontEx("assets/Inter.ttf", 18, raw_data(codepoints), i32(len(codepoints)))
 }
 
-button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string) -> bool {
+button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, config := Button_Config{}) -> bool {
+	text_col := config.text if config.text != {} else rl.WHITE
+	hover_col := config.hover if config.hover != {} else rl.BLUE
+	active_col := config.active if config.active != {} else rl.SKYBLUE
+	bg_col := config.bg if config.bg != {} else rl.DARKBLUE
 	text_c := strings.clone_to_cstring(text)
 	measure := rl.MeasureTextEx(FONT, text_c, FONT_SIZE, 1.0)
 	width : f32 = measure.x + 2 * PADDING
 	height : f32 = measure.y + 2 * PADDING
 	rec := rl.Rectangle{ pos.x, pos.y, width, height }
-	if ui.active == id {
-		rl.DrawRectangleRec(rec, rl.ORANGE)
-	} else {
-		rl.DrawRectangleRec(rec, rl.RED)
+	
+	switch {
+	case ui.active == id:
+		rl.DrawRectangleRec(rec, active_col)
+	case ui.hot == id: 
+		rl.DrawRectangleRec(rec, hover_col)
+	case:
+		rl.DrawRectangleRec(rec, bg_col)
+
 	}
-	rl.DrawTextEx(FONT, text_c, rl.Vector2{pos.x + PADDING, pos.y + PADDING}, FONT_SIZE, 1.0, rl.BLACK)
+	rl.DrawTextEx(FONT, text_c, rl.Vector2{pos.x + PADDING, pos.y + PADDING}, FONT_SIZE, 1.0, text_col)
 
 	mouse_on_me := mouse_over(rec)
 	
 	res := false
 	if ui.active == id {
 		if rl.IsMouseButtonReleased(rl.MouseButton.LEFT) {
-			if ui.hot == id && mouse_on_me {res = true}
+			if ui.hot == id && mouse_on_me {
+				res = true
+			}
 			ui.active = 0
+			// TODO(manu): tabulator with buttons not working
 		}
 	} else if ui.hot == id {
 		if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
