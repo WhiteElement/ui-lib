@@ -21,6 +21,15 @@ main :: proc() {
 		rl.BeginDrawing()
 		defer rl.EndDrawing()
 
+		if rl.IsKeyPressed(.TAB) {
+			if rl.IsKeyDown(.LEFT_SHIFT) || rl.IsKeyDown(.RIGHT_SHIFT) {
+				ui_context.active -= 1
+			} else {
+				if ui_context.active >= 0 {
+					ui_context.active += 1
+				}
+			}
+		}
 
 		if ui.button(&ui_context, 1, {100, 100}, "Manu ist am proggen") {
 			fmt.println("proggen")

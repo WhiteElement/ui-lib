@@ -242,10 +242,8 @@ input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text: ^string)
 
 	switch {
 	case ui.active == id:
-		// TODO(manu): currently when there is a ? in the string
-		// a unknown glyph? then the backspace functionality does not work 
 		if rl.IsKeyPressed(.BACKSPACE) {
-			substr, _ := strings.substring_to(text^, len(text^) - 1)
+			substr, _ := strings.substring_to(text^, utf8.rune_count(text^) - 1)
 			text^ = fmt.tprint(substr)
 		}
 		
