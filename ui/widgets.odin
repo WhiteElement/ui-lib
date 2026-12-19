@@ -11,6 +11,7 @@ FONT: rl.Font
 INPUT_PAD_Y :: 5
 INPUT_PAD_X :: 5
 INPUT_PAD_CURSOR_THICKNESS :: 1
+DROPDOWN_ITEM_PAD_LEFT :: 5
 
 Context :: struct {
 	hot: int,
@@ -157,8 +158,10 @@ checkbox :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, enabled: 
 	return res
 }
 
-// IN PROGRESS
-dropdown :: proc(ui: ^Context, id: int, pos: rl.Vector2, options: []string, placeholder: string) -> Maybe(int) {
+// TODO(manu):
+// 1. First box height is not right
+// 2. if it's above another control the dropdown item does not get chosen correctly
+dropdown :: proc(ui: ^Context, id: int, pos: rl.Vector2, options: []string, placeholder: string, choice: ^Maybe(int)) -> bool {
 	longest:rl.Vector2
 	for opt in options {
 		text_c := strings.clone_to_cstring(opt)
@@ -170,7 +173,8 @@ dropdown :: proc(ui: ^Context, id: int, pos: rl.Vector2, options: []string, plac
 	width := PAD + longest.x + PAD_RIGHT
 	height := 2*PAD + longest.y
 	rl.DrawRectangleLines(i32(pos.x), i32(pos.y), i32(width), i32(height), rl.BLACK)
-	label({ pos.x + PAD, pos.y + PAD }, placeholder, false)
+	c, ok := choice.?
+	label({ pos.x + PAD, pos.y + PAD }, options[c] if ok else placeholder, false)
 
 
 	if mouse_over({pos.x, pos.y, width, height}) && rl.IsMouseButtonPressed(.LEFT) {
@@ -195,28 +199,24 @@ dropdown :: proc(ui: ^Context, id: int, pos: rl.Vector2, options: []string, plac
 			// it needs to fire on click and not release
 			// ...
 			PAD_TOP, PAD_BETWEEN :f32: 5, 3
-			// container := rl.Vector2{width, f32(len(options)) * longest.y + 2 * PAD_TOP + f32((len(options)-1)) * PAD_BETWEEN}
-			// rl.DrawRectangleRec({pos.x, pos.y + height, container.x, container.y}, rl.RED)
-			// offset := pos.y + height + PAD_TOP
-			// for opt in options {
-			// 	label({pos.x, offset}, opt)
-			// 	offset = offset + longest.y + PAD_BETWEEN
-			// }
-
-			// if rl.IsMouseButtonPressed(.LEFT) {
-			// 	for opt in options {
-			// 		if mouse_over()
-			// 	}
-			// }
 			offset := pos.y + height + PAD_TOP
-			for opt, i in options {
-				if button(ui, i + 10000, {pos.x, offset}, opt) { ui.active = 0; return i }
-				offset += longest.y + PADDING
+			for opt, idx in options {
+				item_height := longest.y + PAD_BETWEEN
+				rec := rl.Rectangle{pos.x, offset, width, item_height}
+				rl.DrawRectangleRec(rec, rl.ORANGE if mouse_over(rec) else rl.RED)
+				label({pos.x + DROPDOWN_ITEM_PAD_LEFT, offset}, opt)
+				offset = offset + item_height
+
+				if rl.IsMouseButtonPressed(.LEFT) && mouse_over(rec) { 
+					ui.active = 0
+					choice^ = idx
+					return true 
+				}
 			}
 		}
 	}
 
-	return nil
+	return false
 }
 
 	// TODO(manu): move all constants to the top of the file

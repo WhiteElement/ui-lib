@@ -16,6 +16,7 @@ main :: proc() {
 	toggle_enabled := false
 	checkbox_enabled := false
 	towns :=[4]string{"Hamburg", "Berlin", "Singen", "Bohlingen"}
+	town : Maybe(int) = nil
 	input_text, input_text2, input_text3 : string
 	for !rl.WindowShouldClose() {
 		rl.BeginDrawing()
@@ -56,15 +57,14 @@ main :: proc() {
 			fmt.println("checked")
 		} 
 
-		choice, choice_given := ui.dropdown(&ui_context, 6, { 100, 400 }, towns[:], "Städte").?
-		if choice_given {
-			fmt.println(choice)
-		}
 
 		ui.input(&ui_context, 7, { 100, 500 }, 100, &input_text)
 		ui.input(&ui_context, 8, { 100, 550 }, 200, &input_text2)
 		ui.input(&ui_context, 9, { 100, 600 }, 250, &input_text3)
 
+		if ui.dropdown(&ui_context, 6, { 400, 400 }, towns[:], "Städte", &town) {
+			fmt.println(town)
+		}
 
 		rl.ClearBackground(rl.LIGHTGRAY)
 	}
