@@ -9,7 +9,7 @@ main :: proc() {
 	defer rl.CloseWindow()
 	rl.SetTargetFPS(60)
 
-	ui.init_font("assets/Inter_18pt-Medium.ttf")
+	ui.init_font("assets/Inter_18pt-Medium.ttf", 18)
 	rl.SetTextureFilter(ui.FONT.texture, rl.TextureFilter.BILINEAR)
 
 	ui_context := ui.Context{}
@@ -21,6 +21,7 @@ main :: proc() {
 	for !rl.WindowShouldClose() {
 		rl.BeginDrawing()
 		defer rl.EndDrawing()
+		rl.ClearBackground(rl.LIGHTGRAY)
 
 		if rl.IsKeyPressed(.TAB) {
 			if rl.IsKeyDown(.LEFT_SHIFT) || rl.IsKeyDown(.RIGHT_SHIFT) {
@@ -66,7 +67,6 @@ main :: proc() {
 			fmt.println(town)
 		}
 
-		rl.ClearBackground(rl.LIGHTGRAY)
 	}
 } 
 

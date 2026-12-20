@@ -5,9 +5,9 @@ import "core:strings"
 import "core:fmt"
 import "core:unicode/utf8"
 
-PADDING:f32: 10
-FONT_SIZE :: 18
+FONT_SIZE:f32
 FONT: rl.Font
+PADDING :f32: 10
 INPUT_PAD_Y :: 5
 INPUT_PAD_X :: 5
 INPUT_PAD_CURSOR_THICKNESS :: 1
@@ -25,14 +25,15 @@ Button_Config :: struct {
 	text	: rl.Color
 }
 
-init_font :: proc(path: cstring) {
+init_font :: proc(path: cstring, font_size: f32) {
 	codepoints := make([]rune, 224)
 	for i in 0..<224 {
 		codepoints[i] = rune(i+32)
 	}
 	defer delete(codepoints)
 
-	FONT = rl.LoadFontEx("assets/Inter.ttf", 18, raw_data(codepoints), i32(len(codepoints)))
+	FONT = rl.LoadFontEx(path, i32(font_size), raw_data(codepoints), i32(len(codepoints)))
+	FONT_SIZE = font_size
 }
 
 button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, config := Button_Config{}) -> bool {
@@ -108,8 +109,8 @@ toggle_switch :: proc(ui: ^Context, id: int, pos: rl.Vector2, enabled: ^bool) ->
 	 		if ui.hot == id && mouse_over(main) {
 	 			enabled^ = enabled^ ? false : true
 				res = true
-				ui.active = 0
 			}
+			ui.active = 0
 		}
 	} else if ui.hot == id {
 		if rl.IsMouseButtonPressed(.LEFT) {
@@ -141,8 +142,8 @@ checkbox :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, enabled: 
 	 		if ui.hot == id && mouse_over(main) {
 	 			enabled^ = enabled^ ? false : true
 				res = true
-				ui.active = 0
 			}
+			ui.active = 0
 		}
 	} else if ui.hot == id {
 		if rl.IsMouseButtonPressed(.LEFT) {
@@ -230,7 +231,9 @@ input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text: ^string)
 	max_input_width := width - 2*INPUT_PAD_Y
 	start_idx := 1
 	for text_len_measure.x > max_input_width {
-		text_c = strings.clone_to_cstring(text^[start_idx:])
+		substr, ok := strings.substring_from(text^, start_idx)
+		if !ok do fmt.println("Could not substring from", start_idx)
+		text_c = strings.clone_to_cstring(substr)
 		text_len_measure = rl.MeasureTextEx(FONT, text_c, FONT_SIZE, 1.0)
 		start_idx += 1
 	}
@@ -240,7 +243,7 @@ input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text: ^string)
 	case ui.active == id:
 		// draw cursor
 		rl.DrawRectangleLines(i32(pos.x), i32(pos.y), i32(width), i32(height), rl.BLACK)
-		if int(rl.GetTime()) % 2 == 0 {
+		if int(rl.GetTime() * 1.5) % 2 == 0 {
 			rl.DrawRectangleRec({
 				pos.x + INPUT_PAD_X + text_len_measure.x + 2,
 				pos.y + INPUT_PAD_Y, 
@@ -274,7 +277,7 @@ input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text: ^string)
 			// NOTE(manu): do we really need to clone??? just cast please
 		}
 
-		
+		if rl.IsMouseButtonPressed(.LEFT) && !mouse_over(rec) { ui.hot = 0; ui.active = 0 }
 
 	case ui.hot == id:
 		if mouse_over(rec) && rl.IsMouseButtonPressed(.LEFT) { ui.active = id;  }
