@@ -25,15 +25,15 @@ main :: proc() {
 
 		if rl.IsKeyPressed(.TAB) {
 			if rl.IsKeyDown(.LEFT_SHIFT) || rl.IsKeyDown(.RIGHT_SHIFT) {
-				ui_context.hot -= 1
 				ui_context.active -= 1
 			} else {
 				if ui_context.active >= 0 {
-					ui_context.hot += 1
 					ui_context.active += 1
 				}
 			}
 		}
+
+		ui.begin_frame(&ui_context)
 
 		if ui.button(&ui_context, 1, {100, 100}, "Manu ist am proggen", ui.Button_Config{text = {0, 0, 255, 255}, bg = {255, 0, 0, 255}}) {
 			fmt.println("proggen")

@@ -36,6 +36,10 @@ init_font :: proc(path: cstring, font_size: f32) {
 	FONT_SIZE = font_size
 }
 
+begin_frame :: proc (ui: ^Context) {
+	ui.hot = 0
+} 
+
 button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, config := Button_Config{}) -> bool {
 	text_col := config.text if config.text != {} else rl.WHITE
 	hover_col := config.hover if config.hover != {} else rl.BLUE
@@ -59,6 +63,7 @@ button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, config := B
 	rl.DrawTextEx(FONT, text_c, rl.Vector2{pos.x + PADDING, pos.y + PADDING}, FONT_SIZE, 1.0, text_col)
 
 	mouse_on_me := mouse_over(rec)
+	if mouse_on_me { ui.hot = id }
 	
 	res := false
 	if ui.active == id {
@@ -74,7 +79,6 @@ button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, config := B
 			ui.active = id
 		}
 	}
-	if mouse_on_me { ui.hot = id }
 	return res
 }
 
@@ -103,6 +107,10 @@ toggle_switch :: proc(ui: ^Context, id: int, pos: rl.Vector2, enabled: ^bool) ->
 		rl.DrawRectangleRec(switchy, rl.BLUE)
 	}
 
+	if mouse_over(main) {
+		ui.hot = id
+	}
+
 	res := false
 	if ui.active == id {
 		if rl.IsMouseButtonReleased(.LEFT) {
@@ -118,9 +126,6 @@ toggle_switch :: proc(ui: ^Context, id: int, pos: rl.Vector2, enabled: ^bool) ->
 		}
 	}
 
-	if mouse_over(main) {
-		ui.hot = id
-	}
 
 	return res
 }
@@ -136,6 +141,10 @@ checkbox :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, enabled: 
 		rl.DrawRectangleRec({pos.x + PAD, pos.y + PAD, width - 2*PAD, width -2*PAD}, rl.BLACK)
 	}
 
+	if mouse_over(main) {
+		ui.hot = id
+	}
+
 	res := false
 	if ui.active == id {
 		if rl.IsMouseButtonReleased(.LEFT) {
@@ -149,11 +158,6 @@ checkbox :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, enabled: 
 		if rl.IsMouseButtonPressed(.LEFT) {
 			ui.active = id
 		}
-	}
-
-
-	if mouse_over(main) {
-		ui.hot = id
 	}
 
 	return res
