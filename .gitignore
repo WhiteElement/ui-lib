@@ -3,4 +3,6 @@ ui-test.exe
 ui-test.pdb
 ui-kit.sublime-project
 ui-kit.sublime-workspace
+*.sublime-project
+*.sublime-workspace
 potential-widgets.md
