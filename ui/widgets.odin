@@ -44,9 +44,11 @@ Button_Config :: struct {
 }
 
 // TODOS
-// 1. Mem Management: 1 Arena (der String Pointer von Input muss durch einen strings.Builder ersetzt werden)
-// 2. Configs für alles
-
+// - Mem Management: 1 Arena (der String Pointer von Input muss durch einen strings.Builder ersetzt werden)
+// - Configs für alles
+// - File Picker
+// - Dialog
+// - Toast
 
 init_font :: proc(path: cstring, font_size: f32) {
 	codepoints := make([]rune, 224)

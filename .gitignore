@@ -6,3 +6,5 @@ ui-kit.sublime-workspace
 *.sublime-project
 *.sublime-workspace
 potential-widgets.md
+MACOS_BUILD.md
+ui-kit.exe
