@@ -5,13 +5,31 @@ import "core:strings"
 import "core:fmt"
 import "core:unicode/utf8"
 
-FONT_SIZE:f32
+FONT_SIZE: f32
 FONT: rl.Font
-PADDING :f32: 10
-INPUT_PAD_Y :: 5
-INPUT_PAD_X :: 5
-INPUT_PAD_CURSOR_THICKNESS :: 1
-DROPDOWN_ITEM_PAD_LEFT :: 5
+
+BUTTON_PAD: f32 : 10
+LABEL_PAD: f32 : 10
+
+INPUT_PAD_X: f32 : 5
+INPUT_PAD_Y: f32 : 5
+INPUT_CURSOR_THICKNESS: f32 : 1
+INPUT_CURSOR_GAP: f32 : 2
+
+TOGGLE_PAD: f32 : 3
+TOGGLE_WIDTH: f32 : 60
+TOGGLE_HEIGHT: f32 : 30
+
+CHECKBOX_PAD: f32 : 3
+CHECKBOX_SIZE: f32 : 15
+
+DROPDOWN_PAD_X: f32 : 10
+DROPDOWN_PAD_Y: f32 : 10
+DROPDOWN_PAD_RIGHT: f32 : 60
+DROPDOWN_ITEM_PAD_X: f32 : 5
+DROPDOWN_ITEM_GAP: f32 : 3
+DROPDOWN_ITEM_TOP_GAP: f32 : 5
+DROPDOWN_ARROW_LINE_THICKNESS: f32 : 1.5
 
 Context :: struct {
 	hot: int,
@@ -24,6 +42,11 @@ Button_Config :: struct {
 	hover	: rl.Color,
 	text	: rl.Color
 }
+
+// TODOS
+// 1. Mem Management: 1 Arena (der String Pointer von Input muss durch einen strings.Builder ersetzt werden)
+// 2. Configs für alles
+
 
 init_font :: proc(path: cstring, font_size: f32) {
 	codepoints := make([]rune, 224)
@@ -47,8 +70,8 @@ button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, config := B
 	bg_col := config.bg if config.bg != {} else rl.DARKBLUE
 	text_c := strings.clone_to_cstring(text)
 	measure := rl.MeasureTextEx(FONT, text_c, FONT_SIZE, 1.0)
-	width : f32 = measure.x + 2 * PADDING
-	height : f32 = measure.y + 2 * PADDING
+	width : f32 = measure.x + 2 * BUTTON_PAD
+	height : f32 = measure.y + 2 * BUTTON_PAD
 	rec := rl.Rectangle{ pos.x, pos.y, width, height }
 	
 	switch {
@@ -60,7 +83,7 @@ button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, config := B
 		rl.DrawRectangleRec(rec, bg_col)
 
 	}
-	rl.DrawTextEx(FONT, text_c, rl.Vector2{pos.x + PADDING, pos.y + PADDING}, FONT_SIZE, 1.0, text_col)
+	rl.DrawTextEx(FONT, text_c, rl.Vector2{pos.x + BUTTON_PAD, pos.y + BUTTON_PAD}, FONT_SIZE, 1.0, text_col)
 
 	mouse_on_me := mouse_over(rec)
 	if mouse_on_me { ui.hot = id }
@@ -86,20 +109,19 @@ label :: proc(pos: rl.Vector2, text: string, add_padding := false) {
 	text_c := strings.clone_to_cstring(text)
 
 	if add_padding {
-		rl.DrawTextEx(FONT, text_c, rl.Vector2{pos.x + PADDING, pos.y + PADDING}, FONT_SIZE, 1.0, rl.BLACK)
+		rl.DrawTextEx(FONT, text_c, rl.Vector2{pos.x + LABEL_PAD, pos.y + LABEL_PAD}, FONT_SIZE, 1.0, rl.BLACK)
 	} else {
 		rl.DrawTextEx(FONT, text_c, rl.Vector2{pos.x, pos.y}, FONT_SIZE, 1.0, rl.BLACK)
 	}
 }
 
 toggle_switch :: proc(ui: ^Context, id: int, pos: rl.Vector2, enabled: ^bool) -> bool {
-	PAD :f32: 3
-	width, height :f32= 60, 30
+	width, height :f32= TOGGLE_WIDTH, TOGGLE_HEIGHT
 	main := rl.Rectangle{ pos.x, pos.y, width, height }
 	rl.DrawRectangleRec(main, rl.GRAY)
 
-	switchy_x := enabled^ ? pos.x + PAD + (width/2) : pos.x + PAD
-	switchy := rl.Rectangle{ switchy_x , pos.y + PAD, (width / 2) - 2 * PAD, height - (2* PAD)}
+	switchy_x := enabled^ ? pos.x + TOGGLE_PAD + (width/2) : pos.x + TOGGLE_PAD
+	switchy := rl.Rectangle{ switchy_x , pos.y + TOGGLE_PAD, (width / 2) - 2 * TOGGLE_PAD, height - (2 * TOGGLE_PAD)}
 	
 	if ui.active == id {
 		rl.DrawRectangleRec(switchy, rl.SKYBLUE)
@@ -131,14 +153,13 @@ toggle_switch :: proc(ui: ^Context, id: int, pos: rl.Vector2, enabled: ^bool) ->
 }
 
 checkbox :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, enabled: ^bool) -> bool {
-	PAD :f32: 3
-	width :f32= 15
+	width :f32= CHECKBOX_SIZE
 	main := rl.Rectangle{ pos.x, pos.y, width, width }
 	
 	rl.DrawRectangleLines(i32(pos.x), i32(pos.y), i32(width), i32(width), rl.BLACK)
 
 	if enabled^ {
-		rl.DrawRectangleRec({pos.x + PAD, pos.y + PAD, width - 2*PAD, width -2*PAD}, rl.BLACK)
+		rl.DrawRectangleRec({pos.x + CHECKBOX_PAD, pos.y + CHECKBOX_PAD, width - 2*CHECKBOX_PAD, width - 2*CHECKBOX_PAD}, rl.BLACK)
 	}
 
 	if mouse_over(main) {
@@ -174,12 +195,11 @@ dropdown :: proc(ui: ^Context, id: int, pos: rl.Vector2, options: []string, plac
 		if len.x > longest.x do longest = len
 	}
 
-	PAD, PAD_RIGHT : f32 : 10, 60
-	width := PAD + longest.x + PAD_RIGHT
-	height := 2*PAD + longest.y
+	width := DROPDOWN_PAD_X + longest.x + DROPDOWN_PAD_RIGHT
+	height := 2*DROPDOWN_PAD_Y + longest.y
 	rl.DrawRectangleLines(i32(pos.x), i32(pos.y), i32(width), i32(height), rl.BLACK)
 	c, ok := choice.?
-	label({ pos.x + PAD, pos.y + PAD }, options[c] if ok else placeholder, false)
+	label({ pos.x + DROPDOWN_PAD_X, pos.y + DROPDOWN_PAD_Y }, options[c] if ok else placeholder, false)
 
 
 	if mouse_over({pos.x, pos.y, width, height}) && rl.IsMouseButtonPressed(.LEFT) {
@@ -188,11 +208,11 @@ dropdown :: proc(ui: ^Context, id: int, pos: rl.Vector2, options: []string, plac
 
 	{
 		length := height/4
-		mid := rl.Vector2{pos.x + width - (PAD_RIGHT/2), pos.y + (height/2) + (length/2)}
+		mid := rl.Vector2{pos.x + width - (DROPDOWN_PAD_RIGHT/2), pos.y + (height/2) + (length/2)}
 		left := rl.Vector2{mid.x - (length), mid.y - length}
 		right := rl.Vector2{mid.x + (length), mid.y - length}
-		rl.DrawLineEx(left, mid, 1.5, rl.BLACK)
-		rl.DrawLineEx(right, mid, 1.5, rl.BLACK)
+		rl.DrawLineEx(left, mid, DROPDOWN_ARROW_LINE_THICKNESS, rl.BLACK)
+		rl.DrawLineEx(right, mid, DROPDOWN_ARROW_LINE_THICKNESS, rl.BLACK)
 	}
 
 	if ui.active == id {
@@ -203,13 +223,12 @@ dropdown :: proc(ui: ^Context, id: int, pos: rl.Vector2, options: []string, plac
 			// Width is the same
 			// it needs to fire on click and not release
 			// ...
-			PAD_TOP, PAD_BETWEEN :f32: 5, 3
-			offset := pos.y + height + PAD_TOP
+			offset := pos.y + height + DROPDOWN_ITEM_TOP_GAP
 			for opt, idx in options {
-				item_height := longest.y + PAD_BETWEEN
+				item_height := longest.y + DROPDOWN_ITEM_GAP
 				rec := rl.Rectangle{pos.x, offset, width, item_height}
 				rl.DrawRectangleRec(rec, rl.ORANGE if mouse_over(rec) else rl.RED)
-				label({pos.x + DROPDOWN_ITEM_PAD_LEFT, offset}, opt)
+				label({pos.x + DROPDOWN_ITEM_PAD_X, offset}, opt)
 				offset = offset + item_height
 
 				if rl.IsMouseButtonPressed(.LEFT) && mouse_over(rec) { 
@@ -224,7 +243,6 @@ dropdown :: proc(ui: ^Context, id: int, pos: rl.Vector2, options: []string, plac
 	return false
 }
 
-	// TODO(manu): move all constants to the top of the file
 input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text: ^string) {
 	// DRAW
 	big_char :cstring = "Ä"
@@ -232,7 +250,7 @@ input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text: ^string)
 
 	text_c := strings.clone_to_cstring(text^)
 	text_len_measure := rl.MeasureTextEx(FONT, text_c, FONT_SIZE, 1.0)
-	max_input_width := width - 2*INPUT_PAD_Y
+	max_input_width := width - 2*INPUT_PAD_X
 	start_idx := 1
 	for text_len_measure.x > max_input_width {
 		substr, ok := strings.substring_from(text^, start_idx)
@@ -249,9 +267,9 @@ input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text: ^string)
 		rl.DrawRectangleLines(i32(pos.x), i32(pos.y), i32(width), i32(height), rl.BLACK)
 		if int(rl.GetTime() * 1.5) % 2 == 0 {
 			rl.DrawRectangleRec({
-				pos.x + INPUT_PAD_X + text_len_measure.x + 2,
+				pos.x + INPUT_PAD_X + text_len_measure.x + INPUT_CURSOR_GAP,
 				pos.y + INPUT_PAD_Y, 
-				INPUT_PAD_CURSOR_THICKNESS, 
+				INPUT_CURSOR_THICKNESS, 
 				height - 2 * INPUT_PAD_Y}, rl.BLACK)
 		}
 	case ui.hot == id:
@@ -296,5 +314,3 @@ input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text: ^string)
 mouse_over :: proc(rec: rl.Rectangle) -> bool {
 	return rl.CheckCollisionPointRec(rl.GetMousePosition(), rec)
 }
-
-
