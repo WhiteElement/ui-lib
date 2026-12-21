@@ -4,6 +4,7 @@ import "core:fmt"
 import rl "vendor:raylib"
 import "ui"
 
+
 main :: proc() {
 	rl.InitWindow(900, 900, "Manu proggt")
 	defer rl.CloseWindow()

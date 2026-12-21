@@ -1,3 +1,11 @@
+
+/*
+ * How to use:
+ * - Create a context 			ui.Context{}
+ * - Init the font and size 	ui.init_font()
+ * - optional: set a tablist 	ui.set_tablist()
+ * - begin_frame each iter 		ui.begin_frame()
+*/
 package ui
 
 import rl "vendor:raylib"
