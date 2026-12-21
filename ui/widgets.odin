@@ -33,7 +33,10 @@ DROPDOWN_ARROW_LINE_THICKNESS: f32 : 1.5
 
 Context :: struct {
 	hot: int,
-	active: int
+	active: int,
+
+	// Optional tab order; set once with set_tablist.
+	tablist: []int,
 }
 
 Button_Config :: struct {
@@ -61,9 +64,37 @@ init_font :: proc(path: cstring, font_size: f32) {
 	FONT_SIZE = font_size
 }
 
-begin_frame :: proc (ui: ^Context) {
+// set_tablist sets the tab/focus order for interactive widgets.
+// The caller must keep ids alive for as long as it is used by the context.
+set_tablist :: proc(ui: ^Context, ids: []int) {
+	ui.tablist = ids
+}
+
+begin_frame :: proc(ui: ^Context) {
 	ui.hot = 0
-} 
+	if len(ui.tablist) == 0 || !rl.IsKeyPressed(.TAB) do return
+
+	back := rl.IsKeyDown(.LEFT_SHIFT) || rl.IsKeyDown(.RIGHT_SHIFT)
+	step := -1 if back else 1
+
+	idx := -1
+	for id, i in ui.tablist {
+		if id == ui.active {
+			idx = i
+			break
+		}
+	}
+
+	if idx == -1 {
+		ui.active = ui.tablist[len(ui.tablist) - 1] if back else ui.tablist[0]
+		return
+	}
+
+	next := idx + step
+	if next < 0 do next = len(ui.tablist) - 1
+	if next >= len(ui.tablist) do next = 0
+	ui.active = ui.tablist[next]
+}
 
 button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, config := Button_Config{}) -> bool {
 	text_col := config.text if config.text != {} else rl.WHITE

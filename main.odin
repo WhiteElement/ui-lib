@@ -13,6 +13,7 @@ main :: proc() {
 	rl.SetTextureFilter(ui.FONT.texture, rl.TextureFilter.BILINEAR)
 
 	ui_context := ui.Context{}
+	ui.set_tablist(&ui_context, []int{1, 2, 3, 4, 5, 6, 9, 8, 7})
 	toggle_enabled := false
 	checkbox_enabled := false
 	towns :=[4]string{"Hamburg", "Berlin", "Singen", "Bohlingen"}
@@ -22,16 +23,6 @@ main :: proc() {
 		rl.BeginDrawing()
 		defer rl.EndDrawing()
 		rl.ClearBackground(rl.LIGHTGRAY)
-
-		if rl.IsKeyPressed(.TAB) {
-			if rl.IsKeyDown(.LEFT_SHIFT) || rl.IsKeyDown(.RIGHT_SHIFT) {
-				ui_context.active -= 1
-			} else {
-				if ui_context.active >= 0 {
-					ui_context.active += 1
-				}
-			}
-		}
 
 		ui.begin_frame(&ui_context)
 
