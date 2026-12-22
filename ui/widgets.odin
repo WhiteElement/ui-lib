@@ -1,16 +1,18 @@
 
 /*
  * How to use:
- * - Create a context 			ui.Context{}
- * - Init the font and size 	ui.init_font()
- * - optional: set a tablist 	ui.set_tablist()
- * - begin_frame each iter 		ui.begin_frame()
+ * - create a context with an arena		ui.Context{ frame_allocator = alloc }
+ * - init the font and size 			ui.init_font()
+ * - optional: set a tablist 			ui.set_tablist()
+ * - begin_frame each iter 				ui.begin_frame()
+ * - free arena on each frame 			defer mem.free_all(ui_context.frame_allocator)
 */
 package ui
 
 import rl "vendor:raylib"
 import "core:strings"
 import "core:fmt"
+import "core:mem"
 import "core:unicode/utf8"
 
 FONT_SIZE: f32
@@ -40,6 +42,8 @@ DROPDOWN_ITEM_TOP_GAP: f32 : 5
 DROPDOWN_ARROW_LINE_THICKNESS: f32 : 1.5
 
 Context :: struct {
+	// This arena needs to be provided and cleared every frame
+	frame_allocator: mem.Allocator,
 	hot: int,
 	active: int,
 
@@ -72,8 +76,6 @@ init_font :: proc(path: cstring, font_size: f32) {
 	FONT_SIZE = font_size
 }
 
-// set_tablist sets the tab/focus order for interactive widgets.
-// The caller must keep ids alive for as long as it is used by the context.
 set_tablist :: proc(ui: ^Context, ids: []int) {
 	ui.tablist = ids
 }
@@ -109,7 +111,7 @@ button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, config := B
 	hover_col := config.hover if config.hover != {} else rl.BLUE
 	active_col := config.active if config.active != {} else rl.SKYBLUE
 	bg_col := config.bg if config.bg != {} else rl.DARKBLUE
-	text_c := strings.clone_to_cstring(text)
+	text_c := strings.clone_to_cstring(text, ui.frame_allocator)
 	measure := rl.MeasureTextEx(FONT, text_c, FONT_SIZE, 1.0)
 	width : f32 = measure.x + 2 * BUTTON_PAD
 	height : f32 = measure.y + 2 * BUTTON_PAD
@@ -146,8 +148,8 @@ button :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, config := B
 	return res
 }
 
-label :: proc(pos: rl.Vector2, text: string, add_padding := false) {
-	text_c := strings.clone_to_cstring(text)
+label :: proc(ui: ^Context, pos: rl.Vector2, text: string, add_padding := false) {
+	text_c := strings.clone_to_cstring(text, ui.frame_allocator)
 
 	if add_padding {
 		rl.DrawTextEx(FONT, text_c, rl.Vector2{pos.x + LABEL_PAD, pos.y + LABEL_PAD}, FONT_SIZE, 1.0, rl.BLACK)
@@ -231,7 +233,7 @@ checkbox :: proc(ui: ^Context, id: int, pos: rl.Vector2, text: string, enabled: 
 dropdown :: proc(ui: ^Context, id: int, pos: rl.Vector2, options: []string, placeholder: string, choice: ^Maybe(int)) -> bool {
 	longest:rl.Vector2
 	for opt in options {
-		text_c := strings.clone_to_cstring(opt)
+		text_c := strings.clone_to_cstring(opt, ui.frame_allocator)
 		len := rl.MeasureTextEx(FONT, text_c, FONT_SIZE, 1.0)
 		if len.x > longest.x do longest = len
 	}
@@ -240,7 +242,7 @@ dropdown :: proc(ui: ^Context, id: int, pos: rl.Vector2, options: []string, plac
 	height := 2*DROPDOWN_PAD_Y + longest.y
 	rl.DrawRectangleLines(i32(pos.x), i32(pos.y), i32(width), i32(height), rl.BLACK)
 	c, ok := choice.?
-	label({ pos.x + DROPDOWN_PAD_X, pos.y + DROPDOWN_PAD_Y }, options[c] if ok else placeholder, false)
+	label(ui, { pos.x + DROPDOWN_PAD_X, pos.y + DROPDOWN_PAD_Y }, options[c] if ok else placeholder, false)
 
 
 	if mouse_over({pos.x, pos.y, width, height}) && rl.IsMouseButtonPressed(.LEFT) {
@@ -257,26 +259,18 @@ dropdown :: proc(ui: ^Context, id: int, pos: rl.Vector2, options: []string, plac
 	}
 
 	if ui.active == id {
-		{
+		offset := pos.y + height + DROPDOWN_ITEM_TOP_GAP
+		for opt, idx in options {
+			item_height := longest.y + DROPDOWN_ITEM_GAP
+			rec := rl.Rectangle{pos.x, offset, width, item_height}
+			rl.DrawRectangleRec(rec, rl.ORANGE if mouse_over(rec) else rl.RED)
+			label(ui, {pos.x + DROPDOWN_ITEM_PAD_X, offset}, opt)
+			offset = offset + item_height
 
-			// TODO(manu): use this. The items in the dropdown are like buttons
-			// but they are not.
-			// Width is the same
-			// it needs to fire on click and not release
-			// ...
-			offset := pos.y + height + DROPDOWN_ITEM_TOP_GAP
-			for opt, idx in options {
-				item_height := longest.y + DROPDOWN_ITEM_GAP
-				rec := rl.Rectangle{pos.x, offset, width, item_height}
-				rl.DrawRectangleRec(rec, rl.ORANGE if mouse_over(rec) else rl.RED)
-				label({pos.x + DROPDOWN_ITEM_PAD_X, offset}, opt)
-				offset = offset + item_height
-
-				if rl.IsMouseButtonPressed(.LEFT) && mouse_over(rec) { 
-					ui.active = 0
-					choice^ = idx
-					return true 
-				}
+			if rl.IsMouseButtonPressed(.LEFT) && mouse_over(rec) { 
+				ui.active = 0
+				choice^ = idx
+				return true 
 			}
 		}
 	}
@@ -284,19 +278,19 @@ dropdown :: proc(ui: ^Context, id: int, pos: rl.Vector2, options: []string, plac
 	return false
 }
 
-input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text: ^string) {
+input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text_builder: ^strings.Builder) {
 	// DRAW
 	big_char :cstring = "Ä"
 	height := rl.MeasureTextEx(FONT, big_char, FONT_SIZE, 1.0).y + 2 * INPUT_PAD_Y
 
-	text_c := strings.clone_to_cstring(text^)
+	text_c := strings.clone_to_cstring(strings.to_string(text_builder^), ui.frame_allocator)
 	text_len_measure := rl.MeasureTextEx(FONT, text_c, FONT_SIZE, 1.0)
 	max_input_width := width - 2*INPUT_PAD_X
 	start_idx := 1
 	for text_len_measure.x > max_input_width {
-		substr, ok := strings.substring_from(text^, start_idx)
+		substr, ok := strings.substring_from(strings.to_string(text_builder^), start_idx)
 		if !ok do fmt.println("Could not substring from", start_idx)
-		text_c = strings.clone_to_cstring(substr)
+		text_c = strings.clone_to_cstring(substr, ui.frame_allocator)
 		text_len_measure = rl.MeasureTextEx(FONT, text_c, FONT_SIZE, 1.0)
 		start_idx += 1
 	}
@@ -328,16 +322,21 @@ input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text: ^string)
 	switch {
 	case ui.active == id:
 		if rl.IsKeyPressed(.BACKSPACE) {
-			substr, _ := strings.substring_to(text^, utf8.rune_count(text^) - 1)
-			text^ = fmt.tprint(substr)
+			str := strings.to_string(text_builder^)
+			substr, ok := strings.substring_to(str, utf8.rune_count(str) - 1)
+			if ok {
+				strings.builder_reset(text_builder)
+				strings.write_string(text_builder, substr)
+			}
 		}
 		
-		input := rl.GetCharPressed()
-		if input != 0 {
-			// feed it back to the text and render it
-			input_str := utf8.runes_to_string([]rune{input})
-			text^ = fmt.tprintf("%s%s", text^, input_str)
-			// NOTE(manu): do we really need to clone??? just cast please
+
+		input: rune = 0 
+		for {
+			input = rl.GetCharPressed()
+			if input != 0 {
+				strings.write_rune(text_builder, input)
+			} else { break }
 		}
 
 		if rl.IsMouseButtonPressed(.LEFT) && !mouse_over(rec) { ui.hot = 0; ui.active = 0 }
@@ -347,9 +346,6 @@ input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text: ^string)
 		if !mouse_over(rec) do ui.hot = 0
 	}
 }
-
-// TODO(manu): Memory management
-
 
 @(private)
 mouse_over :: proc(rec: rl.Rectangle) -> bool {

@@ -1,6 +1,8 @@
 package main
 
 import "core:fmt"
+import "core:mem"
+import "core:strings"
 import rl "vendor:raylib"
 import "ui"
 
@@ -13,16 +15,28 @@ main :: proc() {
 	ui.init_font("assets/Inter_18pt-Medium.ttf", 18)
 	rl.SetTextureFilter(ui.FONT.texture, rl.TextureFilter.BILINEAR)
 
-	ui_context := ui.Context{}
+	frame_arena: mem.Arena
+	frame_buf := make([]u8, 1 * mem.Megabyte)
+	mem.arena_init(&frame_arena, frame_buf)
+	frame_alloc := mem.arena_allocator(&frame_arena)
+
+	ui_context := ui.Context{ frame_allocator = frame_alloc }
 	ui.set_tablist(&ui_context, []int{1, 2, 3, 4, 5, 6, 9, 8, 7})
 	toggle_enabled := false
 	checkbox_enabled := false
 	towns :=[4]string{"Hamburg", "Berlin", "Singen", "Bohlingen"}
 	town : Maybe(int) = nil
-	input_text, input_text2, input_text3 : string
+
+	input_text_builder, _ := strings.builder_make_none()
+	input_text2_builder, _ := strings.builder_make_none() 
+	input_text3_builder, _ := strings.builder_make_none()
+	defer strings.builder_destroy(&input_text_builder)
+	defer strings.builder_destroy(&input_text2_builder)
+	defer strings.builder_destroy(&input_text3_builder)
 	for !rl.WindowShouldClose() {
 		rl.BeginDrawing()
 		defer rl.EndDrawing()
+		defer mem.free_all(ui_context.frame_allocator)
 		rl.ClearBackground(rl.LIGHTGRAY)
 
 		ui.begin_frame(&ui_context)
@@ -39,8 +53,8 @@ main :: proc() {
 			fmt.println("Ok")
 		}
 
-		ui.label({ 100, 200 }, "Test Label")
-		ui.label({ 100, 250 }, "Test Label with padding", true)
+		ui.label(&ui_context, { 100, 200 }, "Test Label")
+		ui.label(&ui_context, { 100, 250 }, "Test Label with padding", true)
 
 		if ui.toggle_switch(&ui_context, 4, { 100, 300 }, &toggle_enabled) {
 			fmt.println("toggled")
@@ -51,9 +65,9 @@ main :: proc() {
 		} 
 
 
-		ui.input(&ui_context, 7, { 100, 500 }, 100, &input_text)
-		ui.input(&ui_context, 8, { 100, 550 }, 200, &input_text2)
-		ui.input(&ui_context, 9, { 100, 600 }, 250, &input_text3)
+		ui.input(&ui_context, 7, { 100, 500 }, 100, &input_text_builder)
+		ui.input(&ui_context, 8, { 100, 550 }, 200, &input_text2_builder)
+		ui.input(&ui_context, 9, { 100, 600 }, 250, &input_text3_builder)
 
 		if ui.dropdown(&ui_context, 6, { 400, 400 }, towns[:], "Städte", &town) {
 			fmt.println(town)
