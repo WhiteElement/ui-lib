@@ -259,7 +259,7 @@ dropdown :: proc(ui: ^Context, id: int, pos: rl.Vector2, options: []string, plac
 	}
 
 	if ui.active == id {
-		offset := pos.y + height + DROPDOWN_ITEM_TOP_GAP
+		offset := pos.y + height
 		for opt, idx in options {
 			item_height := longest.y + DROPDOWN_ITEM_GAP
 			rec := rl.Rectangle{pos.x, offset, width, item_height}
@@ -321,7 +321,7 @@ input :: proc(ui: ^Context, id: int, pos: rl.Vector2, width: f32, text_builder: 
 
 	switch {
 	case ui.active == id:
-		if rl.IsKeyPressed(.BACKSPACE) {
+		if rl.IsKeyPressed(.BACKSPACE) || rl.IsKeyPressedRepeat(.BACKSPACE) {
 			str := strings.to_string(text_builder^)
 			substr, ok := strings.substring_to(str, utf8.rune_count(str) - 1)
 			if ok {
