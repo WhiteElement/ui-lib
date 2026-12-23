@@ -82,6 +82,7 @@ set_tablist :: proc(ui: ^Context, ids: []int) {
 
 begin_frame :: proc(ui: ^Context) {
 	ui.hot = 0
+	rl.SetMouseCursor(.DEFAULT)
 	if len(ui.tablist) == 0 || !rl.IsKeyPressed(.TAB) do return
 
 	back := rl.IsKeyDown(.LEFT_SHIFT) || rl.IsKeyDown(.RIGHT_SHIFT)

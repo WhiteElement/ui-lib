@@ -6,6 +6,12 @@ import "core:strings"
 import rl "vendor:raylib"
 import "ui"
 
+LOG_VIEW_HEIGHT: f32 : 500
+
+log_bottom_offset :: proc(lines: []string) -> f32 {
+	return max(0, f32(len(lines)) * ui.text_view_line_height() - LOG_VIEW_HEIGHT)
+}
+
 
 main :: proc() {
 	rl.InitWindow(900, 900, "Manu proggt")
@@ -21,11 +27,22 @@ main :: proc() {
 	frame_alloc := mem.arena_allocator(&frame_arena)
 
 	ui_context := ui.Context{ frame_allocator = frame_alloc }
-	ui.set_tablist(&ui_context, []int{1, 2, 3, 4, 5, 6, 9, 8, 7})
+	ui.set_tablist(&ui_context, []int{1, 2, 3, 4, 5, 6, 9, 8, 7, 10, 11, 12, 13})
 	toggle_enabled := false
 	checkbox_enabled := false
 	towns :=[4]string{"Hamburg", "Berlin", "Singen", "Bohlingen"}
 	town : Maybe(int) = nil
+
+	log_lines: [dynamic]string
+	defer delete(log_lines)
+	for i in 0..<60 {
+		if i == 17 {
+			append(&log_lines, "VERY LONG LOG LINE: this line is intentionally much wider than the view so horizontal clipping can be tested visually 0123456789")
+		} else {
+			append(&log_lines, fmt.tprintf("[%02d] example log message %d", i+1, i*42))
+		}
+	}
+	log_scroll: ui.Scroll_State
 
 	input_text_builder, _ := strings.builder_make_none()
 	input_text2_builder, _ := strings.builder_make_none() 
@@ -71,6 +88,22 @@ main :: proc() {
 
 		if ui.dropdown(&ui_context, 6, { 400, 400 }, towns[:], "Städte", &town) {
 			fmt.println(town)
+		}
+
+		ui.text_view(&ui_context, 10, { 650, 100 }, 230, LOG_VIEW_HEIGHT, log_lines[:], &log_scroll)
+
+		if ui.button(&ui_context, 11, { 650, 620 }, "Add Log Line") {
+			follow_tail := log_scroll.offset >= log_bottom_offset(log_lines[:]) - 2
+			append(&log_lines, fmt.tprintf("[%02d] new log entry at %.2fs", len(log_lines)+1, rl.GetTime()))
+			if follow_tail {
+				log_scroll.offset = log_bottom_offset(log_lines[:])
+			}
+		}
+		if ui.button(&ui_context, 12, { 650, 670 }, "Scroll to Top") {
+			log_scroll.offset = 0
+		}
+		if ui.button(&ui_context, 13, { 650, 720 }, "Scroll to Bottom") {
+			log_scroll.offset = log_bottom_offset(log_lines[:])
 		}
 
 	}
